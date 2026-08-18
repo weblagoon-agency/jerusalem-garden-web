@@ -587,6 +587,37 @@
         if (panel) panel.style.maxHeight = panel.scrollHeight + 'px';
       });
     }
+    // ==========================================================================
+    // Dynamic navbar height tracking — enables sticky elements (category
+    // quick-nav on Step 2) to reposition when the site-wide announcement bar
+    // is toggled inside the navbar. Navbar has height: auto in Webflow, so
+    // hardcoded offsets would break as soon as announcement bar is enabled.
+    //
+    // Sets --header-height CSS variable on <html>. Read by CSS (category-quick-nav
+    // top position) and by JS below (scroll thresholds).
+    // ==========================================================================
+    function setHeaderHeight() {
+      var navbar = document.querySelector('.navbar') || document.querySelector('.w-nav');
+      if (!navbar) return;
+      var h = navbar.getBoundingClientRect().height;
+      document.documentElement.style.setProperty('--header-height', h + 'px');
+    }
+    // Run at multiple points to catch font-loading + resize scenarios:
+    //   - Immediately (script may load after DOMContentLoaded already fired)
+    //   - On DOMContentLoaded (early first paint, may miss late font shifts)
+    //   - On load (after web fonts fully applied — accurate final height)
+    //   - On resize (viewport changes, mobile rotation)
+    setHeaderHeight();
+    document.addEventListener('DOMContentLoaded', setHeaderHeight);
+    window.addEventListener('load', setHeaderHeight);
+    window.addEventListener('resize', setHeaderHeight);
+    // Read current header (navbar) height from CSS variable.
+    // Falls back to 50px (mobile default) if variable isn't set yet.
+    function getHeaderHeight() {
+      var v = getComputedStyle(document.documentElement).getPropertyValue('--header-height');
+      var n = parseFloat(v);
+      return isNaN(n) ? 50 : n;
+    }
     // Smoothly scroll the just-opened accordion trigger to top of viewport.
     // Solves mobile UX issue where opening a new section leaves the user
     // stranded in empty space due to page height shift.
@@ -596,7 +627,10 @@
       setTimeout(function () {
         var rect = trigger.getBoundingClientRect();
         var nav = document.getElementById('category-quick-nav');
-        var offset = nav && nav.classList.contains('is-visible') ? 110 : 80;
+        var headerH = getHeaderHeight();
+        // Landing offset: header + nav bar (~60px) when nav is visible,
+        // header + small buffer (30px) when nav is hidden.
+        var offset = nav && nav.classList.contains('is-visible') ? headerH + 60 : headerH + 30;
         var t = Math.max(0, window.pageYOffset + rect.top - offset);
         window.scrollTo({ top: t, behavior: 'smooth' });
       }, 100);
@@ -700,12 +734,14 @@
     document.addEventListener('click', function (e) {
       if (e.target.closest('[data-style-choice]')) setTimeout(populateCatNav, 150);
     });
-    // Show category nav only after scrolling to menu accordion
+    // Show category nav only after scrolling to menu accordion.
+    // Threshold = actual header height + 30px buffer, so nav appears
+    // smoothly slightly before the accordion top touches the header.
     window.addEventListener('scroll', function () {
       var ma = document.querySelector('[data-menu-accordion]');
       var nav = document.getElementById('category-quick-nav');
       if (!ma || !nav) return;
-      nav.classList.toggle('is-visible', ma.getBoundingClientRect().top < 80);
+      nav.classList.toggle('is-visible', ma.getBoundingClientRect().top < getHeaderHeight() + 30);
     }, { passive: true });
     document.addEventListener('change', function (e) {
       if (e.target.id !== 'category-quick-nav') return;
