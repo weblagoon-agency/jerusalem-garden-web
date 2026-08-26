@@ -281,6 +281,19 @@
       composite.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    // Holidays and restaurant-closed dates. Add as YYYY-MM-DD strings.
+    // These dates will be greyed out and unselectable in the date picker.
+    // Add new closures here as needed (Christmas, Thanksgiving, etc.).
+    var CLOSED_DATES = [
+      '2026-09-07', // Labor Day 2026
+    ];
+    function isClosedDate(date) {
+      var y = date.getFullYear();
+      var m = ('0' + (date.getMonth() + 1)).slice(-2);
+      var d = ('0' + date.getDate()).slice(-2);
+      return CLOSED_DATES.indexOf(y + '-' + m + '-' + d) !== -1;
+    }
+
     var picker = flatpickr(dateTimeInput, {
       enableTime: false,
       dateFormat: 'm/d/Y',
@@ -289,7 +302,8 @@
       allowInput: false,
       disable: [
         function (date) {
-          return date.getDay() === 0;
+          // Sunday (weekly closure) or a specific closed date (holidays)
+          return date.getDay() === 0 || isClosedDate(date);
         },
       ],
       onChange: function () {
@@ -713,6 +727,22 @@
         if (!firstChoice) return;
         if (card.querySelector('.choice-option.is-selected')) return;
         selectChoice(firstChoice);
+      });
+    });
+    // === Side selection prompt (Individual menu items with required side choice) ===
+    // Items in CMS with Side Choice Type = 'sampler' or 'meal side' get a
+    // stronger placeholder in their comment field, prompting the user to
+    // enter which sides they want. Family Style items and Individual items
+    // without side selection are left with the default placeholder from
+    // the Designer template.
+    document.addEventListener('cmsNestComplete', function () {
+      document.querySelectorAll('[data-item-slug]').forEach(function (card) {
+        var sideType = card.getAttribute('data-side-choice-type');
+        if (!sideType || sideType === 'none') return;
+        var commentInput = card.querySelector('[data-comment-input]');
+        if (commentInput) {
+          commentInput.setAttribute('placeholder', 'Enter side choice(s) and any special instructions');
+        }
       });
     });
     // === Mobile category quick-nav ===
