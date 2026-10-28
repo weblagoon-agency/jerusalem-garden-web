@@ -452,9 +452,33 @@
         renderStep4();
       }
     }
+    // Show/hide the empty cart error message on Step 2.
+    // Element lives in Designer with [data-empty-cart-error] attribute.
+    // Class .is-visible is toggled to show/hide.
+    function showEmptyCartError() {
+      var el = document.querySelector('[data-empty-cart-error]');
+      if (el) el.classList.add('is-visible');
+    }
+    function hideEmptyCartError() {
+      var el = document.querySelector('[data-empty-cart-error]');
+      if (el) el.classList.remove('is-visible');
+    }
     function validateCurrentStep() {
       var stepEl = document.querySelector('[data-step="' + currentStep + '"]');
       if (!stepEl) return true;
+      // Step 2 custom validation: require at least one menu item in cart
+      // before letting the user proceed to Step 3 (Supplies). Users
+      // sometimes submit contact info without picking anything.
+      if (currentStep === 2) {
+        if (Object.keys(cart.items).length === 0) {
+          showEmptyCartError();
+          // Scroll to the error so the user sees why Next didn't work
+          var errEl = document.querySelector('[data-empty-cart-error]');
+          if (errEl) errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return false;
+        }
+        hideEmptyCartError();
+      }
       var fields = stepEl.querySelectorAll('input[required], select[required], textarea[required]');
       for (var i = 0; i < fields.length; i++) {
         var field = fields[i];
@@ -908,6 +932,10 @@
       }
       syncCommentWrapper(card); // show/hide comment block based on qty
       renderCartBar();
+      // Hide the empty cart error as soon as any item is added
+      if (Object.keys(cart.items).length > 0) {
+        hideEmptyCartError();
+      }
       // Keep Cups block visibility in sync with 2L presence — user might be
       // on Step 2 adding/removing 2L drinks; when they later reach Step 3,
       // the Cups block will already be in the correct state.
@@ -1276,10 +1304,15 @@
     function renderPaymentSummary() {
       var paymentMethod = readSummary('paymentMethod');
       var shortCode = readSummary('shortCode');
+      var uniqueName = readSummary('uniqueName');
       var methodText = '—';
       var noteText = '';
       if (paymentMethod === 'short-code') {
-        methodText = 'Short Code: ' + (shortCode || '—');
+        // Show the Short Code and, when provided, the UMich Unique Name of
+        // the account holder authorizing the Short Code (helps the restaurant
+        // confirm with the right person).
+        methodText = 'Short Code: ' + (shortCode || '—') +
+          (uniqueName ? ' (Unique Name: ' + uniqueName + ')' : '');
         noteText = 'Your Short Code will only be charged after we confirm your order by phone.';
       } else if (paymentMethod === 'credit-card') {
         methodText = 'Credit Card';
@@ -1450,6 +1483,11 @@
           // when payment method is 'short-code'.
           paymentMethod: readSummary('paymentMethod'),
           shortCode: readSummary('paymentMethod') === 'short-code' ? readSummary('shortCode') : '',
+          // UMich Unique Name of the account holder authorizing the Short Code
+          // (often the first part of their umich.edu email, but sometimes a
+          // different name — collected to disambiguate when the customer's
+          // email is not @umich.edu).
+          uniqueName: readSummary('paymentMethod') === 'short-code' ? readSummary('uniqueName') : '',
           // Only include Other-location fields if locationType is 'other'
           streetAddress: readSummary('locationType') === 'other' ? readSummary('streetAddress') : '',
           suiteAddress: readSummary('locationType') === 'other' ? readSummary('suiteAddress') : '',
@@ -1514,6 +1552,18 @@
     document.addEventListener('submit', function (e) {
       var form = e.target;
       if (!form || form.tagName !== 'FORM') return;
+      // Safety belt: block submission if cart is empty (shouldn't happen since
+      // Step 2 Next already requires at least one item, but guards against any
+      // edge case where the user bypasses the step navigation).
+      if (Object.keys(cart.items).length === 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        goToStep(2);
+        showEmptyCartError();
+        var errEl = document.querySelector('[data-empty-cart-error]');
+        if (errEl) errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       clearInactiveConditionalFields();
       var hf = form.querySelector('[data-order-json]');
       if (!hf) return;
