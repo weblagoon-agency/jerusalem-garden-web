@@ -283,9 +283,12 @@
 
     // Holidays and restaurant-closed dates. Add as YYYY-MM-DD strings.
     // These dates will be greyed out and unselectable in the date picker.
-    // Add new closures here as needed (Christmas, Thanksgiving, etc.).
+    // Add new closures here as needed; remove past dates to keep the list clean.
+    // Sundays are blocked separately via the weekday-based rule in `disable`.
     var CLOSED_DATES = [
-      '2026-09-07', // Labor Day 2026
+      '2026-11-26', // Thanksgiving 2026 (Thu)
+      '2026-11-27', // Day after Thanksgiving (Fri)
+      '2026-11-28', // Saturday closure for Thanksgiving weekend
     ];
     function isClosedDate(date) {
       var y = date.getFullYear();
