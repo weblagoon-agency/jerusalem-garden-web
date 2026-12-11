@@ -286,9 +286,17 @@
     // Add new closures here as needed; remove past dates to keep the list clean.
     // Sundays are blocked separately via the weekday-based rule in `disable`.
     var CLOSED_DATES = [
-      '2026-11-26', // Thanksgiving 2026 (Thu)
-      '2026-11-27', // Day after Thanksgiving (Fri)
-      '2026-11-28', // Saturday closure for Thanksgiving weekend
+      // Holiday Season 2026–2027: closed Dec 24 through Jan 3, reopens Mon Jan 4.
+      // Sundays (Dec 27, Jan 3) are already blocked by the weekday rule.
+      '2026-12-24', // Thu — Christmas Eve
+      '2026-12-25', // Fri — Christmas Day
+      '2026-12-26', // Sat
+      '2026-12-28', // Mon
+      '2026-12-29', // Tue
+      '2026-12-30', // Wed
+      '2026-12-31', // Thu — New Year's Eve
+      '2027-01-01', // Fri — New Year's Day
+      '2027-01-02', // Sat
     ];
     function isClosedDate(date) {
       var y = date.getFullYear();
